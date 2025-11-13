@@ -1,0 +1,39 @@
+{
+  "name": "node-activity-logger",
+  "version": "0.1.0",
+  "description": "Mongo-backed activity logger with Socket.IO broadcasting and reusable admin assets.",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "require": "./index.js",
+      "import": "./index.js",
+      "types": "./index.d.ts"
+    }
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "activity",
+    "logger",
+    "mongo",
+    "socket.io",
+    "audit"
+  ],
+  "author": "Nicola Carpanese <nicola.carpanese@digitec.it>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/n-car/node-activity-logger.git"
+  },
+  "bugs": {
+    "url": "https://github.com/n-car/node-activity-logger/issues"
+  },
+  "homepage": "https://github.com/n-car/node-activity-logger#readme",
+  "dependencies": {
+    "nested-error-stacks": "^2.1.1",
+    "node-json-error": "git+https://github.com/n-car/node-json-error.git#main",
+    "uuid": "^10.0.0"
+  }
+}

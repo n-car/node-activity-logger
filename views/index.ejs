@@ -1,0 +1,202 @@
+<!-- Styles -->
+<style>
+    .activity-row td {
+        transition: background-color 1s;
+    }
+    .highlighted td {
+        background-color: rgba(251, 247, 2, 0.33) !important;
+    }
+    pre {
+        margin: 0;
+        padding: 0;
+    }
+</style>
+
+<div class="px-3">
+
+    <div class="card mb-3">
+        <div class="card-header"><i class="bi bi-table opacity-75"></i> <%= __('Attività') %></div>
+        <div class="card-body">
+            <div id="activities-table"></div>
+        </div>
+    </div>
+
+    
+
+</div>
+
+<!-- Activity Details Modal -->
+<div class="modal modal-xl fade" tabindex="-1" id="<%- namespace %>-modal-debug" aria-labelledby="<%- namespace %>-modal-debug-label" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-primary bg-opacity-10">
+                <h5 class="modal-title" id="<%- namespace %>-modal-debug-label"><%= __('Dettagli attività') %></h5>
+                <button type="button" class="btn-close" data-mdb-dismiss="modal" aria-label="<%= __('Chiudi') %>"></button>
+            </div>
+            <div class="modal-body">
+                <h6><%= __('Dati') %></h6>
+                <div class="border mb-2"><pre class="p-2 m-0" id="<%- namespace %>-modal-debug-content-data"></pre></div>
+                <h6><%= __('Risultato') %></h6>
+                <div class="border mb-2"><pre class="p-2 m-0" id="<%- namespace %>-modal-debug-content-result"></pre></div>
+                <h6><%= __('Errore') %></h6>
+                <div class="border mb-2"><pre class="p-2 m-0 text-danger" id="<%- namespace %>-modal-debug-content-error"></pre></div>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary" data-mdb-dismiss="modal"><%= __('Chiudi') %></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+
+    import { Modal } from '/vendor/mdb5/js/mdb.es.min.js';
+    import { RpcClient } from '/vendor/rpc-client/rpc-client.min.mjs';
+    import { createManagedTable, truncateText, stringifyPreview } from '/js/utils.mjs';
+    import { serializedErrorText } from '/js/error-handling.mjs';
+
+    // Modal Elements
+    const modalDebug = new Modal(`#<%- namespace %>-modal-debug`, { keyboard: true, backdrop: 'static' });
+    const modalDebugContentData = document.querySelector(`#<%- namespace %>-modal-debug-content-data`);
+    const modalDebugContentResult = document.querySelector(`#<%- namespace %>-modal-debug-content-result`);
+    const modalDebugContentError = document.querySelector(`#<%- namespace %>-modal-debug-content-error`);
+
+    const activityStatusBadge = (status) => {
+        // Available statuses: 'PENDING', 'RESOLVED', 'REJECTED'
+        const html = [];
+        switch (status) {
+            case 'PENDING': html.push(`<span class="badge badge-warning"> `); break;
+            case 'RESOLVED': html.push(`<span class="badge badge-success"> `); break;
+            case 'REJECTED': html.push(`<span class="badge badge-danger"> `); break;
+            default: html.push(`<span class="badge badge-danger"><i class="bi bi-question-circle"></i> `); break;
+        }
+        html.push(status);
+        html.push(`</span>`);
+        return html.join('');
+    }
+
+    // Activities table
+    const activitiesTable = createManagedTable({
+        selector: '#activities-table',
+        socketEvent: null, // Gestione manuale degli eventi Socket.IO
+        paginated: true,
+        selectable: false,
+        columns: [
+            {
+                title: `<%- __('Data, Ora') %>`,
+                field: "dt",
+                width: 175,
+                formatter: function(cell, formatterParams, onRendered){
+                    const dt = cell.getValue();
+                    return new Date(dt).toLocaleString()
+                },
+                headerSort: false
+            },
+            {
+                title: `<%- __('Stato') %>`,
+                field: "status",
+                width: 120,
+                formatter: function(cell, formatterParams, onRendered) {
+                    const status = cell.getValue();
+                    return activityStatusBadge(status);
+                },
+                headerSort: false
+            },
+            {
+                title: `<%- __('Origine') %>`,
+                field: "source",
+                width: 120,
+                headerSort: false
+            },
+            {
+                title: 'Tipo',
+                field: "type",
+                width: 200,
+                headerSort: false
+            },
+            {
+                title: `<%- __('Dati') %>`,
+                field: "data",
+                formatter: function(cell, formatterParams, onRendered) {
+                    const data = cell.getValue();
+                    return data ? truncateText(stringifyPreview(data), 48) : '';
+                    return '';
+                },
+                headerSort: false
+            },
+            {
+                title: `<%- __('Risultato') %>`,
+                field: "result",
+                formatter: function(cell, formatterParams, onRendered) {
+                    const data = cell.getValue();
+                    return data ? truncateText(stringifyPreview(data), 48) : '';
+                },
+                headerSort: false
+            },
+            {
+                title: `<%- __('Errore') %>`,
+                field: "error",
+                formatter: function(cell, formatterParams, onRendered) {
+                    const error = cell.getValue();
+                    return error ? `<span class="text-danger">${serializedErrorText(error)}</span>` : '';
+                },
+                headerSort: false
+            },
+        ],
+        ajaxRequestFunc: async (url, config, params) => {
+            return new Promise((resolve, reject) => {
+                window.app.socket.emit('<%- namespace %>#get-activities', {
+                    pageNumber: params.page,
+                    pageSize: params.size
+                }, (data) => {
+                    resolve(data);
+                });
+            });
+        },
+        minHeight: 540,
+        placeholder: `<%- __('Nessuna attività presente') %>`,
+        paginationSize: 20,
+        paginationSizeSelector: [20, 50, 100, 200]
+    });
+
+    activitiesTable.table.on("rowUpdated", function(row){
+        row.getElement().classList.add("highlighted");
+        setTimeout(() => {
+            row.getElement().classList.remove("highlighted");
+        }, 2000);
+    });
+
+    activitiesTable.table.on("rowDblClick", function(e, row){
+        const activity = row.getData();
+        modalDebugContentData.textContent = (activity.data !== null) ? stringifyPreview(activity.data, { space: 2 }) : '';
+        modalDebugContentResult.textContent = (activity.result !== null) ? stringifyPreview(activity.result, { space: 2 }) : '';
+        modalDebugContentError.textContent = serializedErrorText(activity.error);
+        modalDebug.show();
+    });
+
+    const handleNewActivity = (activity) => {
+        // Reload the current page to show fresh activities
+        activitiesTable.table.setPage(activitiesTable.table.getPage());
+    };
+
+    const handleActivityUpdate = (activity) => {
+        activitiesTable.table.updateData([activity]);
+    };
+
+    // Wait for window loaded
+    window.addEventListener('load', () => {
+
+        window.app.onConnect(async (socket) => { });
+
+        window.app.onDisconnect(async (socket) => { });
+
+        window.app.socket.on(`<%- namespace %>#added-resolved`, handleNewActivity);
+        window.app.socket.on(`<%- namespace %>#added-rejected`, handleNewActivity);
+        window.app.socket.on(`<%- namespace %>#added-pending`, handleNewActivity);
+
+        window.app.socket.on(`<%- namespace %>#resolved-pending`, handleActivityUpdate);
+        window.app.socket.on(`<%- namespace %>#rejected-pending`, handleActivityUpdate);
+
+    });
+
+</script>
