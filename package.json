@@ -2,17 +2,29 @@
   "name": "node-activity-logger",
   "version": "0.1.0",
   "description": "Mongo-backed activity logger with Socket.IO broadcasting and reusable admin assets.",
+  "type": "commonjs",
   "main": "index.js",
   "types": "index.d.ts",
   "exports": {
     ".": {
+      "types": "./index.d.ts",
       "require": "./index.js",
-      "import": "./index.js",
-      "types": "./index.d.ts"
+      "import": "./index.js"
     }
   },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "lib/",
+    "views/",
+    "doc/",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
-    "test": "node --test"
+    "test": "node --test test/*.test.js",
+    "typecheck": "tsc -p test/types/tsconfig.json",
+    "package-test": "npm test && npm run typecheck && publint --strict && attw --pack --profile node16 --format table --no-emoji --no-color"
   },
   "keywords": [
     "activity",
@@ -25,7 +37,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/n-car/node-activity-logger.git"
+    "url": "git+https://github.com/n-car/node-activity-logger.git"
   },
   "bugs": {
     "url": "https://github.com/n-car/node-activity-logger/issues"
@@ -35,5 +47,18 @@
     "nested-error-stacks": "^2.1.1",
     "node-json-error": "git+https://github.com/n-car/node-json-error.git#main",
     "uuid": "^10.0.0"
+  },
+  "peerDependencies": {
+    "mongodb": "^6.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@types/node": "^18.19.130",
+    "mongodb": "^6.21.0",
+    "publint": "^0.3.22",
+    "typescript": "~6.0.3"
   }
 }

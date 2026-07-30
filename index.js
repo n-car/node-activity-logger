@@ -337,3 +337,7 @@ ActivityLogger.viewIndex = path.join(ActivityLogger.viewsPath, "index.ejs");
 ActivityLogger.docPath = path.join(__dirname, "doc");
 
 module.exports = ActivityLogger;
+module.exports.ActivityLogger = ActivityLogger;
+module.exports.viewsPath = ActivityLogger.viewsPath;
+module.exports.viewIndex = ActivityLogger.viewIndex;
+module.exports.docPath = ActivityLogger.docPath;
